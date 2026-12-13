@@ -609,7 +609,7 @@ function homeScreen() {
     '<footer class="home-footer">' + (localFile ? '' : standalone()
       ? '<span class="offline-footer-status">' + (ready ? 'Available offline' : 'Preparing offline files…') + '</span>'
       : button('offline', 'Install for offline use', 'text-button')) +
-    '<span class="license-note">This work is licensed under the <a href="./LICENSE.txt">MIT License</a>.</span></footer>';
+    '<span class="license-note">This work is licensed under the <a href="./LICENSE">MIT License</a>.</span></footer>';
 }
 
 function savedMatchButtons(id, players) {
