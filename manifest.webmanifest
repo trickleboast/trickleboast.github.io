@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "A simple scorer for the sport (but not the vegetable) squash",
+  "short_name": "Squash (sport, not vegetable) scorer",
+  "description": "Score singles squash matches, review each game, and export a local match history.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101b1a",
+  "theme_color": "#101b1a",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

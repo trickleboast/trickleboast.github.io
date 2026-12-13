@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101b1a">
+    <meta name="description" content="Score singles squash matches, review each game, and export a local match history.">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>A simple scorer for the sport (but not the vegetable) squash</title>
+    <link rel="icon" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="stylesheet" href="./styles.css">
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-NCNJGQDJR5"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag('js', new Date());
+
+      gtag('config', 'G-NCNJGQDJR5');
+    </script>
+  </head>
+  <body>
+    <header id="topbar" class="topbar"></header>
+
+    <main id="app" aria-busy="true">
+      <p class="loading">Loading scorer…</p>
+    </main>
+
+    <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+    <div id="status" class="notice" role="status" aria-live="polite" hidden></div>
+    <p id="score-announcer" class="sr-only" role="status"></p>
+
+    <noscript>
+      <p class="loading">Enable JavaScript to use the squash scorer.</p>
+    </noscript>
+
+    <script src="./scorer.js" defer
+      onerror="document.querySelector('#app').textContent = 'The scorer could not load. Check that scorer.js and the other website files are alongside index.html.'"></script>
+  </body>
+</html>
