@@ -573,7 +573,7 @@ function render() {
   const state = current && replay(current.events);
   document.body.classList.toggle('match-open', !!current);
   topbar.innerHTML = '<nav class="nav-shell" aria-label="Main">' +
-    button('home', brandIcon + '<span>Squash Scorer</span>', 'brand') +
+    button('home', brandIcon + '<span>Squash (sport, not veggie) Scorer</span>', 'brand') +
     (state ? matchMenu(state) : localFile ? '<span class="local-file">Running locally</span>' : '') + '</nav>' +
     (db.fileStore && !db.fileStore.storage
       ? '<p class="storage-warning">This browser blocks storage for local files. Export your match before closing this page.</p>'
@@ -591,8 +591,8 @@ function homeScreen() {
   const ordered = [...records].sort((a, b) => b.events[0].occurred_at.localeCompare(a.events[0].occurred_at));
   const saved = ordered.map(record => ({ record, state: replay(record.events) }));
   return '<section class="hero" aria-labelledby="home-title"><div class="hero-copy">' +
-    '<h1 id="home-title">Squash<br><em>Scorer</em></h1>' +
-    '<p>An automated scoring system for the sport squash.</p>' +
+    '<h1 id="home-title">Squash*<br><em>Scorer</em></h1>' +
+    '<p>An automated scoring system for squash.<br><small>* The sport, not the vegetable.</small></p>' +
     '<div class="hero-actions">' + button('setup', 'New match', 'button primary hero-button') +
     '</div></div><div class="hero-art" aria-hidden="true"><img src="./court-art.png" alt="" width="1254" height="1254"></div></section>' +
     '<section id="saved-matches" class="saved saved-card" tabindex="-1" aria-labelledby="saved-title"><div class="section-head"><h2 id="saved-title">Matches scored</h2>' +
