@@ -15,6 +15,17 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html.match-in-progress {
+  overscroll-behavior-y: contain;
+}
+
+/* Give the browser toolbar room to collapse with a normal upward swipe. */
+@media (pointer:coarse) and (hover:none) and (display-mode:browser) {
+  html.match-in-progress:not(:fullscreen) body {
+    min-height: calc(100lvh + 1rem);
+  }
+}
+
 *,*::before,*::after {
   box-sizing: border-box;
 }
@@ -1287,11 +1298,11 @@ input[type="color"] {
   box-shadow: 0 0 0 1px #0b1712;
 }
 
-.color-select {
+.setup-select {
   position: relative;
 }
 
-.color-select summary,.color-option {
+.setup-select summary,.setup-choice {
   display: flex;
   align-items: center;
   gap: .5rem;
@@ -1307,15 +1318,15 @@ input[type="color"] {
   cursor: pointer;
 }
 
-.color-select summary {
+.setup-select summary {
   list-style: none;
 }
 
-.color-select summary::-webkit-details-marker {
+.setup-select summary::-webkit-details-marker {
   display: none;
 }
 
-.color-select summary::after {
+.setup-select summary::after {
   content: "";
   margin-left: auto;
   width: .42rem;
@@ -1325,12 +1336,12 @@ input[type="color"] {
   transform: rotate(45deg);
 }
 
-.color-select summary:focus-visible,.color-option:focus-visible {
+.setup-select summary:focus-visible,.setup-choice:focus-visible {
   outline: 2px solid var(--mint);
   outline-offset: -3px;
 }
 
-.color-options {
+.setup-choice-list {
   position: absolute;
   z-index: 2;
   inset: calc(100% + .26rem) 0 auto;
@@ -1342,13 +1353,23 @@ input[type="color"] {
   background: #14221f;
 }
 
-.color-option {
+.setup-choice {
   background: transparent;
   border: 0;
 }
 
-.color-option:hover {
+.format-select .setup-choice-list {
+  inset: auto 0 calc(100% + .26rem);
+}
+
+.setup-choice:hover,
+.format-select .setup-choice:focus-visible,
+.format-select .setup-choice-list:not(:has(.setup-choice:hover,.setup-choice:focus-visible)) [aria-pressed="true"] {
   background: #293c35;
+}
+
+.format-select .setup-choice-list:has(.setup-choice:focus-visible) .setup-choice:hover:not(:focus-visible) {
+  background: transparent;
 }
 
 .color-square {

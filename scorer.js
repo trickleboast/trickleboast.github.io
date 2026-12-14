@@ -565,15 +565,31 @@ function setMatchMenu(open, focusToggle = false) {
   if (focusToggle) toggle.focus({ preventScroll: true });
 }
 
+function enterMatchFullscreen() {
+  const root = document.documentElement;
+  if (!document.fullscreenEnabled || document.fullscreenElement || typeof root.requestFullscreen !== 'function' ||
+      !matchMedia('(pointer: coarse) and (hover: none)').matches || standalone()) return;
+  return root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+}
+
+function exitMatchFullscreen() {
+  if (document.fullscreenElement && document.fullscreenElement === document.documentElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
 function render() {
   const focused = document.activeElement;
   const key = rallyMenu?.panel.contains(focused) ? rallyMenu.control.dataset.key : focused?.dataset.key;
   closeRallyMenu();
   const current = selected();
   const state = current && replay(current.events);
+  const inProgress = !!state && state.status !== 'finished';
+  document.documentElement.classList.toggle('match-in-progress', inProgress);
+  if (!inProgress) exitMatchFullscreen();
   document.body.classList.toggle('match-open', !!current);
   topbar.innerHTML = '<nav class="nav-shell" aria-label="Main">' +
-    button('home', brandIcon + '<span>Squash (sport, not veggie) Scorer</span>', 'brand') +
+    button('home', brandIcon + '<span>Squash Scorer</span>', 'brand') +
     (state ? matchMenu(state) : localFile ? '<span class="local-file">Running locally</span>' : '') + '</nav>' +
     (db.fileStore && !db.fileStore.storage
       ? '<p class="storage-warning">This browser blocks storage for local files. Export your match before closing this page.</p>'
@@ -591,8 +607,8 @@ function homeScreen() {
   const ordered = [...records].sort((a, b) => b.events[0].occurred_at.localeCompare(a.events[0].occurred_at));
   const saved = ordered.map(record => ({ record, state: replay(record.events) }));
   return '<section class="hero" aria-labelledby="home-title"><div class="hero-copy">' +
-    '<h1 id="home-title">Squash*<br><em>Scorer</em></h1>' +
-    '<p>An automated scoring system for squash.<br><small>* The sport, not the vegetable.</small></p>' +
+    '<h1 id="home-title">Squash<br><em>Scorer</em></h1>' +
+    '<p>An automated scoring system for the sport squash.</p>' +
     '<div class="hero-actions">' + button('setup', 'New match', 'button primary hero-button') +
     '</div></div><div class="hero-art" aria-hidden="true"><img src="./court-art.png" alt="" width="1254" height="1254"></div></section>' +
     '<section id="saved-matches" class="saved saved-card" tabindex="-1" aria-labelledby="saved-title"><div class="section-head"><h2 id="saved-title">Matches scored</h2>' +
@@ -885,10 +901,10 @@ function colorFields(side, color) {
     customPalette.map(hex => button('shirt-swatch', '', 'palette-swatch',
       ' data-side="' + side + '" data-color-value="' + hex + '" style="--shirt:' + hex + '" aria-label="Pick ' + hex + '" aria-pressed="false"')).join('') +
     '</div></div>' +
-    '<details class="color-select"><summary aria-label="Shirt color for ' + playerLabel(side) + '">' + colorSelection(color) + '</summary>' +
-    '<div class="color-options">' + choices.map(value => button('shirt-preset', colorSelection(value), 'color-option',
+    '<details class="setup-select color-select"><summary aria-label="Shirt color for ' + playerLabel(side) + '">' + colorSelection(color) + '</summary>' +
+    '<div class="setup-choice-list">' + choices.map(value => button('shirt-preset', colorSelection(value), 'setup-choice',
       ' data-side="' + side + '" data-color-value="' + value + '"')).join('') +
-    button('shirt-custom', '<span class="color-square custom-square" aria-hidden="true"></span>Custom', 'color-option',
+    button('shirt-custom', '<span class="color-square custom-square" aria-hidden="true"></span>Custom', 'setup-choice',
       ' data-side="' + side + '"') + '</div></details></div>';
 }
 
@@ -927,8 +943,14 @@ function openSetup(state, editing = false) {
       '<label>' + title + '<input type="text" name="' + key + '" maxlength="80" autocomplete="off" placeholder="' +
       setupDefaults[key] + '" value="' + html(state?.[key]) + '"></label>').join('') + '</div></fieldset>';
   const breakSeconds = state?.breakSeconds ?? setupDefaults.breakSeconds;
-  const options = editing ? '' : '<div class="setup-options"><label>Match format<select name="best-of"><option value="5" selected>Best of 5</option>' +
-    '<option value="3">Best of 3</option></select></label>' +
+  const options = editing ? '' : '<div class="setup-options"><div class="format-option">' +
+    '<span id="match-format-label" class="shirt-label">Match format</span>' +
+    '<input type="hidden" name="best-of" value="5">' +
+    '<details class="setup-select format-select"><summary aria-labelledby="match-format-label match-format-value">' +
+    '<span id="match-format-value">Best of 5</span></summary>' +
+    '<div class="setup-choice-list" role="group" aria-labelledby="match-format-label">' +
+    [5, 3].map(bestOf => button('match-format', 'Best of ' + bestOf, 'setup-choice',
+      ' data-best-of="' + bestOf + '" aria-pressed="' + (bestOf === 5) + '"')).join('') + '</div></details></div>' +
     '<div class="break-option"><label for="break-interval">Break between games</label>' +
     '<div class="break-entry"><input id="break-interval" type="text" name="break-interval" role="spinbutton" ' +
     'aria-valuemin="0" aria-valuenow="' + breakSeconds + '" aria-valuetext="' + breakEntry(breakSeconds) +
@@ -1132,6 +1154,7 @@ document.addEventListener('click', async event => {
       break;
     case 'open-match':
       if (!savedMatch) break;
+      if (replay(savedMatch.events).status !== 'finished') enterMatchFullscreen();
       selectedId = id;
       render();
       window.scrollTo(0, 0);
@@ -1238,6 +1261,17 @@ document.addEventListener('click', async event => {
       pendingConduct.type = type;
       updateConduct(state);
       break;
+    case 'match-format': {
+      const selection = control.closest('details');
+      control.form.elements.namedItem('best-of').value = control.dataset.bestOf;
+      selection.querySelector('#match-format-value').textContent = control.textContent;
+      for (const option of selection.querySelectorAll('[data-best-of]')) {
+        option.setAttribute('aria-pressed', String(option === control));
+      }
+      selection.open = false;
+      selection.querySelector('summary').focus({ preventScroll: true });
+      break;
+    }
     case 'shirt-preset':
       setShirtColor(side, colorValue);
       break;
@@ -1247,7 +1281,7 @@ document.addEventListener('click', async event => {
       field.querySelector('details').open = false;
       syncColorPicker(picker, field.querySelector('input[type="hidden"]').value || '#BDEDB4');
       picker.hidden = false;
-      picker.querySelector('[data-hex]').focus({ preventScroll: true });
+      picker.querySelector('.palette-swatch').focus({ preventScroll: true });
       break;
     }
     case 'shirt-swatch':
@@ -1304,6 +1338,13 @@ document.addEventListener('keydown', event => {
     setMatchMenu(false, true);
     return;
   }
+  const selection = event.key === 'Escape' && event.target.closest('.setup-select[open]');
+  if (selection) {
+    event.preventDefault();
+    selection.open = false;
+    selection.querySelector('summary').focus({ preventScroll: true });
+    return;
+  }
   if (event.target.id === 'break-interval' && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
     event.preventDefault();
     stepBreakEntry(event.target, event.key === 'ArrowUp' ? 15 : -15);
@@ -1327,7 +1368,7 @@ dialog.addEventListener('click', event => {
   for (const picker of dialog.querySelectorAll('.custom-confirm:not([hidden])')) {
     if (!picker.closest('.color-field').contains(event.target)) picker.hidden = true;
   }
-  for (const selection of dialog.querySelectorAll('.color-select[open]')) {
+  for (const selection of dialog.querySelectorAll('.setup-select[open]')) {
     if (!selection.contains(event.target)) selection.open = false;
   }
 });
@@ -1396,7 +1437,13 @@ dialog.addEventListener('submit', async event => {
       bestOf: Number(data.get('best-of')), openingSide: toss === null ? null : Number(toss),
       breakSeconds,
     });
-    if (await save(events, 0)) closeDialog();
+    const fullscreen = enterMatchFullscreen();
+    if (await save(events, 0)) {
+      closeDialog();
+    } else if (fullscreen && !selected()) {
+      await fullscreen;
+      exitMatchFullscreen();
+    }
   } catch (problem) {
     error.textContent = problem.message;
     error.hidden = false;
