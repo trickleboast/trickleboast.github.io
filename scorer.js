@@ -550,7 +550,8 @@ function matchMenu(state) {
     '<span class="menu-icon" aria-hidden="true">•••</span><span class="sr-only">Match menu</span>',
     'button icon-button match-menu-button', ' aria-expanded="false" aria-controls="match-menu-panel"');
   const newMatch = state.status === 'finished' ? '' : button('start-fresh-match', 'New match', 'button choice');
-  return '<div class="nav-actions">' + toggle +
+  const fullscreen = supportsMatchFullscreen() ? button('enter-fullscreen', 'Full screen', 'button fullscreen-button') : '';
+  return '<div class="nav-actions">' + fullscreen + toggle +
     '<div id="match-menu-panel" class="match-menu-panel" aria-label="Match menu options" role="group" hidden>' +
     newMatch + button('edit', 'Player details', 'button choice') +
     button('history', 'Match history and export', 'button choice') + '</div></div>';
@@ -565,17 +566,16 @@ function setMatchMenu(open, focusToggle = false) {
   if (focusToggle) toggle.focus({ preventScroll: true });
 }
 
-function enterMatchFullscreen() {
-  const root = document.documentElement;
-  if (!document.fullscreenEnabled || document.fullscreenElement || typeof root.requestFullscreen !== 'function' ||
-      !matchMedia('(pointer: coarse) and (hover: none)').matches || standalone()) return;
-  return root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+function supportsMatchFullscreen() {
+  return document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function' &&
+    matchMedia('(pointer: coarse) and (hover: none)').matches && !standalone();
 }
 
-function exitMatchFullscreen() {
-  if (document.fullscreenElement && document.fullscreenElement === document.documentElement) {
-    document.exitFullscreen().catch(() => {});
-  }
+function enterMatchFullscreen(reportFailure = false) {
+  if (document.fullscreenElement || !supportsMatchFullscreen()) return;
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {
+    if (reportFailure) announce('This browser could not enter full screen.');
+  });
 }
 
 function render() {
@@ -586,7 +586,6 @@ function render() {
   const state = current && replay(current.events);
   const inProgress = !!state && state.status !== 'finished';
   document.documentElement.classList.toggle('match-in-progress', inProgress);
-  if (!inProgress) exitMatchFullscreen();
   document.body.classList.toggle('match-open', !!current);
   topbar.innerHTML = '<nav class="nav-shell" aria-label="Main">' +
     button('home', brandIcon + '<span>Squash (sport, not veggie) Scorer</span>', 'brand') +
@@ -1148,6 +1147,9 @@ document.addEventListener('click', async event => {
   const state = record && replay(record.events);
   const player = state?.players[Number(side)];
   switch (action) {
+    case 'enter-fullscreen':
+      enterMatchFullscreen(true);
+      break;
     case 'home':
       selectedId = null;
       render();
@@ -1437,13 +1439,8 @@ dialog.addEventListener('submit', async event => {
       bestOf: Number(data.get('best-of')), openingSide: toss === null ? null : Number(toss),
       breakSeconds,
     });
-    const fullscreen = enterMatchFullscreen();
-    if (await save(events, 0)) {
-      closeDialog();
-    } else if (fullscreen && !selected()) {
-      await fullscreen;
-      exitMatchFullscreen();
-    }
+    enterMatchFullscreen();
+    if (await save(events, 0)) closeDialog();
   } catch (problem) {
     error.textContent = problem.message;
     error.hidden = false;

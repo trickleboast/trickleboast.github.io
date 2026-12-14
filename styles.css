@@ -21,8 +21,8 @@ html.match-in-progress {
 
 /* Give the browser toolbar room to collapse with a normal upward swipe. */
 @media (pointer:coarse) and (hover:none) and (display-mode:browser) {
-  html.match-in-progress:not(:fullscreen) body {
-    min-height: calc(100lvh + 1rem);
+  html:not(:fullscreen) body.match-open {
+    min-height: calc(100lvh + clamp(4rem,20svh,7rem));
   }
 }
 
@@ -102,6 +102,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
   display: flex;
   gap: .5rem;
   align-items: center;
+}
+
+.fullscreen-button {
+  min-height: 36px;
+  padding-inline: .65rem;
+  font-size: .82rem;
+  white-space: nowrap;
+}
+
+:fullscreen .fullscreen-button {
+  display: none;
 }
 
 .match-menu-panel {
