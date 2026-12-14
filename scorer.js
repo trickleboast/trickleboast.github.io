@@ -557,14 +557,19 @@ function fullscreenControl() {
   return { title, icon };
 }
 
+function fullscreenButton(exitOnly = false) {
+  const { title, icon } = fullscreenControl();
+  const visibility = exitOnly ? ' data-exit-only' + (document.fullscreenElement ? '' : ' hidden') : '';
+  return button('fullscreen', icon, 'button icon-button fullscreen-button',
+    ' aria-label="' + title + '" title="' + title + '"' + visibility);
+}
+
 function matchMenu(state) {
   const toggle = button('match-menu',
     '<span class="menu-icon" aria-hidden="true">•••</span><span class="sr-only">Match menu</span>',
     'button icon-button match-menu-button', ' aria-expanded="false" aria-controls="match-menu-panel"');
   const newMatch = state.status === 'finished' ? '' : button('start-fresh-match', 'New match', 'button choice');
-  const fullscreen = fullscreenControl();
-  return '<div class="nav-actions">' + button('fullscreen', fullscreen.icon, 'button icon-button fullscreen-button',
-    ' aria-label="' + fullscreen.title + '" title="' + fullscreen.title + '"') + toggle +
+  return '<div class="nav-actions">' + fullscreenButton() + toggle +
     '<div id="match-menu-panel" class="match-menu-panel" aria-label="Match menu options" role="group" hidden>' +
     newMatch + button('edit', 'Player details', 'button choice') +
     button('history', 'Match history and export', 'button choice') + '</div></div>';
@@ -602,6 +607,11 @@ document.addEventListener('fullscreenchange', () => {
   control.innerHTML = icon;
   control.setAttribute('aria-label', title);
   control.setAttribute('title', title);
+  if (control.dataset.exitOnly !== undefined) {
+    const wasFocused = document.activeElement === control;
+    control.hidden = !document.fullscreenElement;
+    if (control.hidden && wasFocused) topbar.querySelector('.brand')?.focus({ preventScroll: true });
+  }
 });
 
 function homeHeaderAction() {
@@ -626,7 +636,7 @@ function render() {
   document.body.classList.toggle('match-open', !!current);
   topbar.innerHTML = '<nav class="nav-shell" aria-label="Main">' +
     button('home', brandIcon + '<span>Squash (sport, not veggie) Scorer</span>', 'brand') +
-    (state ? matchMenu(state) : homeHeaderAction()) + '</nav>' +
+    (state ? matchMenu(state) : '<div class="nav-actions">' + fullscreenButton(true) + homeHeaderAction() + '</div>') + '</nav>' +
     (db.fileStore && !db.fileStore.storage
       ? '<p class="storage-warning">This browser blocks storage for local files. Export your match before closing this page.</p>'
       : '');
@@ -1185,7 +1195,7 @@ document.addEventListener('click', async event => {
   const player = state?.players[Number(side)];
   switch (action) {
     case 'fullscreen':
-      await changeFullscreen();
+      if (control.dataset.exitOnly === undefined || document.fullscreenElement) await changeFullscreen();
       break;
     case 'home':
       selectedId = null;
