@@ -604,6 +604,17 @@ document.addEventListener('fullscreenchange', () => {
   control.setAttribute('title', title);
 });
 
+function homeHeaderAction() {
+  if (localFile) return '<span class="local-file">Running locally</span>';
+  if (standalone()) return '';
+  const icon = '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>' +
+    '<path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>';
+  return button('offline', icon, 'button icon-button install-button',
+    ' aria-label="Install for offline use" title="Install for offline use"');
+}
+
 function render() {
   const focused = document.activeElement;
   const key = rallyMenu?.panel.contains(focused) ? rallyMenu.control.dataset.key : focused?.dataset.key;
@@ -615,7 +626,7 @@ function render() {
   document.body.classList.toggle('match-open', !!current);
   topbar.innerHTML = '<nav class="nav-shell" aria-label="Main">' +
     button('home', brandIcon + '<span>Squash (sport, not veggie) Scorer</span>', 'brand') +
-    (state ? matchMenu(state) : localFile ? '<span class="local-file">Running locally</span>' : '') + '</nav>' +
+    (state ? matchMenu(state) : homeHeaderAction()) + '</nav>' +
     (db.fileStore && !db.fileStore.storage
       ? '<p class="storage-warning">This browser blocks storage for local files. Export your match before closing this page.</p>'
       : '');
@@ -647,9 +658,9 @@ function homeScreen() {
         '<span class="saved-result"><strong>' + state.wins.join('–') + '</strong><small>' + html(matchStatus) + '</small></span></div>' +
         '<div class="saved-actions">' + savedMatchButtons(record.id, players) + '</div></article>';
     }).join('') + '</div>' : '<div class="empty">Matches you score will appear here.</div>') + '</section>' +
-    '<footer class="home-footer">' + (localFile ? '' : standalone()
+    '<footer class="home-footer">' + (!localFile && standalone()
       ? '<span class="offline-footer-status">' + (ready ? 'Available offline' : 'Preparing offline files…') + '</span>'
-      : button('offline', 'Install for offline use', 'text-button')) +
+      : '') +
     '<span class="license-note">This work is licensed under the <a href="./LICENSE.txt">MIT License</a>.</span></footer>';
 }
 

@@ -141,7 +141,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
 }
 
 /* Shared buttons and controls */
-.button,.text-button {
+.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -188,7 +188,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
   font-size: 1.2rem;
 }
 
-.fullscreen-button,.match-menu-button {
+.fullscreen-button,.match-menu-button,.install-button {
   position: relative;
   width: 34px;
   min-width: 34px;
@@ -196,10 +196,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
   padding: 0;
 }
 
-.fullscreen-button::after,.match-menu-button::after {
+.fullscreen-button::after,.match-menu-button::after,.install-button::after {
   content: "";
   position: absolute;
   inset: -5px -4px;
+}
+
+.install-button {
+  color: var(--sage);
 }
 
 .menu-icon {
@@ -449,10 +453,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
   color: var(--sage);
 }
 
-.home-footer .text-button {
-  justify-self: start;
-}
-
 .offline-footer-status {
   justify-self: start;
   font-size: .8rem;
@@ -480,20 +480,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
 
 .license-note a {
   text-underline-offset: .17em;
-}
-
-.text-button {
-  background: none;
-  border-color: transparent;
-  padding-inline: 0;
-  color: var(--sage);
-  text-decoration: underline;
-  text-underline-offset: .2rem;
-  font-weight: 400;
-}
-
-.text-button:hover {
-  color: var(--mint);
 }
 
 .match-open #app {
