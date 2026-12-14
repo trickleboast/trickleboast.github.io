@@ -2,19 +2,14 @@
 
 'use strict';
 
-const setupDefaults = {
-  names: ['Boasts A. Lot', 'Loves D. Tin'],
-  referee: 'Knows O. Rules',
-  video_ref: 'Gone Z. Sleep',
-  breakSeconds: 120,
-};
+const scorerConfig = globalThis.squashScorerConfig;
 
-const reasons = {
-  normal: 'Normal', winner: 'Winner', stroke: 'Stroke', no_let: 'No let', unforced_error: 'Error (unforced)',
-};
-const penalties = {
-  conduct_stroke: 'Conduct stroke', conduct_game: 'Conduct game', conduct_match: 'Conduct match',
-};
+if (!scorerConfig) throw new Error("Missing config.js");
+
+
+const setupDefaults = scorerConfig.setupDefaults;
+const reasons = scorerConfig.reasons;
+const penalties = scorerConfig.penalties;
 const undoable = new Set(['point', 'let', ...Object.keys(penalties)]);
 const alternate = side => side === 'right' ? 'left' : 'right';
 const id = () => globalThis.crypto.randomUUID?.()
@@ -42,7 +37,7 @@ function append(events, entries, time) {
 }
 
 function createMatch({
-  names, colors, referee, video_ref, bestOf = 5, openingSide = null, breakSeconds = setupDefaults.breakSeconds, mode = 'quick',
+  names, colors, referee, video_ref, bestOf = setupDefaults.bestOf, openingSide = null, breakSeconds = setupDefaults.breakSeconds, mode = 'quick',
 }, time = new Date().toISOString()) {
   const players = names.map((name, index) => ({
     id: id(), name: name.trim() || setupDefaults.names[index], color: colors[index],
@@ -432,17 +427,8 @@ const reasonGroups = [['normal'], ['winner', 'stroke'], ['no_let', 'unforced_err
 const playerLabel = side => 'Player ' + (Number(side) + 1);
 const historyLabel = side => 'P' + (side + 1);
 const pickerLabel = (player, side) => playerLabel(side) + ' · ' + player.name;
-const officialLabels = { referee: 'Referee', video_ref: 'Video Ref' };
-const presets = {
-  White: '#FFFFFF', Black: '#121212', Gray: '#787F88', Red: '#D74B4B', Orange: '#E78B45',
-  Yellow: '#ECC758', Green: '#64B36B', Blue: '#548DDB', Purple: '#9B73CF', Pink: '#E579A6',
-};
-const customPalette = [
-  '#FFFFFF', '#CFD8DC', '#607D8B', '#263238', '#121212', '#795548',
-  '#F8BBD0', '#EC4899', '#E53935', '#9D174D', '#FB923C', '#F59E0B',
-  '#FDE047', '#84CC16', '#22C55E', '#047857', '#14B8A6', '#0891B2',
-  '#7DD3FC', '#3B82F6', '#1E40AF', '#C4B5FD', '#8B5CF6', '#6B21A8',
-];
+const { app: appInfo, home: homeCopy, officialLabels } = scorerConfig;
+const { presets, palette: customPalette } = scorerConfig.shirtColors;
 const html = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[character]));
@@ -451,6 +437,8 @@ const timeLabel = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', time
 const dateLabel = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const brandIcon = '<img class="brand-glyph" src="./icon-192.png" width="32" height="32" alt="">';
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let records = [];
 let selectedId = null;
 let db;
@@ -558,42 +546,50 @@ function fullscreenControl() {
 }
 
 function fullscreenButton(exitOnly = false) {
+  if (!supportsFullscreen()) return '';
   const { title, icon } = fullscreenControl();
   const visibility = exitOnly ? ' data-exit-only' + (document.fullscreenElement ? '' : ' hidden') : '';
   return button('fullscreen', icon, 'button icon-button fullscreen-button',
     ' aria-label="' + title + '" title="' + title + '"' + visibility);
 }
 
-function matchMenu(state) {
-  const toggle = button('match-menu',
-    '<span class="menu-icon" aria-hidden="true">•••</span><span class="sr-only">Match menu</span>',
-    'button icon-button match-menu-button', ' aria-expanded="false" aria-controls="match-menu-panel"');
-  const newMatch = state.status === 'finished' ? '' : button('start-fresh-match', 'New match', 'button choice');
-  return '<div class="nav-actions">' + fullscreenButton() + toggle +
-    '<div id="match-menu-panel" class="match-menu-panel" aria-label="Match menu options" role="group" hidden>' +
-    newMatch + button('edit', 'Player details', 'button choice') +
-    button('history', 'Match history and export', 'button choice') + '</div></div>';
+function headerMenu(label, options) {
+  return button('header-menu',
+    '<span class="menu-icon" aria-hidden="true">•••</span><span class="sr-only">' + label + '</span>',
+    'button icon-button header-menu-button', ' aria-expanded="false" aria-controls="header-menu-panel"') +
+    '<div id="header-menu-panel" class="header-menu-panel" aria-label="' + label + ' options" role="group" hidden>' +
+    options + '</div>';
 }
 
-function setMatchMenu(open, focusToggle = false) {
-  const panel = topbar.querySelector('#match-menu-panel');
+function matchMenu(state) {
+  const newMatch = state.status === 'finished' ? '' : button('start-fresh-match', html(homeCopy.newMatch), 'button choice');
+  return '<div class="nav-actions">' + fullscreenButton() + headerMenu('Match menu',
+    newMatch + button('edit', 'Player details', 'button choice') +
+    button('history', 'Match history and export', 'button choice')) + '</div>';
+}
+
+function setHeaderMenu(open, focusToggle = false) {
+  const panel = topbar.querySelector('#header-menu-panel');
   if (!panel || panel.hidden === !open) return;
-  const toggle = topbar.querySelector('[data-action="match-menu"]');
+  const toggle = topbar.querySelector('[data-action="header-menu"]');
   panel.hidden = !open;
   toggle.setAttribute('aria-expanded', String(open));
   if (focusToggle) toggle.focus({ preventScroll: true });
 }
 
+function supportsFullscreen() {
+  return document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function' &&
+    typeof document.exitFullscreen === 'function' && !(isIOS() && standalone());
+}
+
 async function changeFullscreen({ automatic = false } = {}) {
   const active = !!document.fullscreenElement;
-  if (automatic && (active || !matchMedia('(pointer: coarse) and (hover: none)').matches || standalone())) return;
+  if (!supportsFullscreen() || (automatic && (active || !matchMedia('(pointer: coarse) and (hover: none)').matches || standalone()))) return;
   try {
     if (active) {
       await document.exitFullscreen();
-    } else if (document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function') {
+    } else {
       await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-    } else if (!automatic) {
-      announce('Full screen is unavailable in this browser.');
     }
   } catch {
     if (!automatic) announce('Could not change full-screen mode.');
@@ -615,14 +611,11 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 function homeHeaderAction() {
-  if (localFile) return '<span class="local-file">Running locally</span>';
-  if (standalone()) return '';
-  const icon = '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" ' +
-    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>' +
-    '<path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>';
-  return button('offline', icon, 'button icon-button install-button',
-    ' aria-label="Install for offline use" title="Install for offline use"');
+  if (localFile || standalone()) {
+    const status = localFile ? homeCopy.localStatus : ready ? homeCopy.offlineReady : homeCopy.offlinePreparing;
+    return '<span class="home-status">' + html(status) + '</span>';
+  }
+  return headerMenu('Site menu', button('offline', html(homeCopy.install), 'button choice'));
 }
 
 function render() {
@@ -635,7 +628,7 @@ function render() {
   document.documentElement.classList.toggle('match-in-progress', inProgress);
   document.body.classList.toggle('match-open', !!current);
   topbar.innerHTML = '<nav class="nav-shell" aria-label="Main">' +
-    button('home', brandIcon + '<span>Squash (sport, not veggie) Scorer</span>', 'brand') +
+    button('home', brandIcon + '<span>' + html(appInfo.name) + '</span>', 'brand') +
     (state ? matchMenu(state) : '<div class="nav-actions">' + fullscreenButton(true) + homeHeaderAction() + '</div>') + '</nav>' +
     (db.fileStore && !db.fileStore.storage
       ? '<p class="storage-warning">This browser blocks storage for local files. Export your match before closing this page.</p>'
@@ -652,13 +645,15 @@ function render() {
 function homeScreen() {
   const ordered = [...records].sort((a, b) => b.events[0].occurred_at.localeCompare(a.events[0].occurred_at));
   const saved = ordered.map(record => ({ record, state: replay(record.events) }));
+  const titleWords = appInfo.shortName.trim().split(/\s+/);
+  const lastWord = titleWords.pop();
+  const title = (titleWords.length ? html(titleWords.join(' ')) + '<br>' : '') + '<em>' + html(lastWord) + '</em>';
   return '<section class="hero" aria-labelledby="home-title"><div class="hero-copy">' +
-    '<h1 id="home-title">Squash*<br><em>Scorer</em></h1>' +
-    '<p>An automated scoring system for squash.<br><small>* The sport, not the vegetable.</small></p>' +
-    '<div class="hero-actions">' + button('setup', 'New match', 'button primary hero-button') +
+    '<h1 id="home-title">' + title + '</h1><p>' + appInfo.tagline + '</p>' +
+    '<div class="hero-actions">' + button('setup', html(homeCopy.newMatch), 'button primary hero-button') +
     '</div></div><div class="hero-art" aria-hidden="true"><img src="./court-art.png" alt="" width="1254" height="1254"></div></section>' +
-    '<section id="saved-matches" class="saved saved-card" tabindex="-1" aria-labelledby="saved-title"><div class="section-head"><h2 id="saved-title">Matches scored</h2>' +
-    '<span class="device-label"><i aria-hidden="true"></i>On this device</span></div>' +
+    '<section id="saved-matches" class="saved saved-card" tabindex="-1" aria-labelledby="saved-title"><div class="section-head"><h2 id="saved-title">' + html(homeCopy.savedMatches) + '</h2>' +
+    '<span class="device-label"><i aria-hidden="true"></i>' + html(homeCopy.storageLabel) + '</span></div>' +
     (saved.length ? '<div class="saved-list' + (saved.length > 2 ? ' scroll-matches' : '') + '">' + saved.map(({ record, state }) => {
       const matchStatus = state.winner ? 'Winner: ' + label(state, state.winner) : 'In progress';
       const players = state.players.map(player => player.name).join(' vs ');
@@ -667,11 +662,8 @@ function homeScreen() {
         '<div class="saved-summary"><span><strong>' + html(players) + '</strong><small>' + localDate(record.events[0].occurred_at) + '</small></span>' +
         '<span class="saved-result"><strong>' + state.wins.join('–') + '</strong><small>' + html(matchStatus) + '</small></span></div>' +
         '<div class="saved-actions">' + savedMatchButtons(record.id, players) + '</div></article>';
-    }).join('') + '</div>' : '<div class="empty">Matches you score will appear here.</div>') + '</section>' +
-    '<footer class="home-footer">' + (!localFile && standalone()
-      ? '<span class="offline-footer-status">' + (ready ? 'Available offline' : 'Preparing offline files…') + '</span>'
-      : '') +
-    '<span class="license-note">This work is licensed under the <a href="./LICENSE.txt">MIT License</a>.</span></footer>';
+    }).join('') + '</div>' : '<div class="empty">' + html(homeCopy.emptyMatches) + '</div>') + '</section>' +
+    '<footer class="home-footer"><span class="license-note">This work is licensed under the <a href="./LICENSE.txt">MIT License</a>.</span></footer>';
 }
 
 function savedMatchButtons(id, players) {
@@ -805,7 +797,7 @@ function scoreScreen(state) {
     '<div class="undo-row"><div class="undo-group">' +
     button('undo', 'Undo', 'button undo-button', ' aria-describedby="undo-description"' + (state.target ? '' : ' disabled')) +
     '<span id="undo-description">' + html(undoDescription) + '</span></div>' +
-    (active ? '' : finished ? button('new-match', 'New match', 'button primary next-button') :
+    (active ? '' : finished ? button('new-match', html(homeCopy.newMatch), 'button primary next-button') :
       button('next-game', 'Start next game', 'button primary next-button')) + '</div></div>';
 
   return '<section class="scoreboard' + (state.status === 'between' ? ' between-games' : finished ? ' match-finished' : '') + '" aria-label="Live score">' +
@@ -933,18 +925,18 @@ dialog.addEventListener('close', () => {
 function colorSelection(color, hex = false) {
   const name = Object.keys(presets).find(name => presets[name] === color);
   return '<span class="color-square" style="--shirt:' + (checkColor(color) ?? 'transparent') + '" aria-hidden="true"></span>' +
-    (hex ? color : (name ?? (color || 'None')));
+    html(hex ? color : (name ?? (color || 'None')));
 }
 
 function colorFields(side, color) {
-  const choices = ['', ...Object.values(presets)];
+  const choices = ['', ...Object.values(presets).filter(checkColor)];
   return '<div class="color-field" data-color-field="' + side + '"><span class="shirt-label">Shirt color</span>' +
     '<input type="hidden" name="shirt-' + side + '" value="' + (checkColor(color) ?? '') + '">' +
     '<div class="custom-confirm" role="group" aria-label="Custom shirt color for ' + playerLabel(side) + '" hidden>' +
     '<div class="custom-heading"><span class="color-square custom-preview" aria-hidden="true"></span>' +
     '<input type="text" data-hex aria-label="Hex color" maxlength="7" spellcheck="false" autocomplete="off">' +
     '</div><div class="custom-palette" role="group" aria-label="Color palette">' +
-    customPalette.map(hex => button('shirt-swatch', '', 'palette-swatch',
+    customPalette.filter(checkColor).map(hex => button('shirt-swatch', '', 'palette-swatch',
       ' data-side="' + side + '" data-color-value="' + hex + '" style="--shirt:' + hex + '" aria-label="Pick ' + hex + '" aria-pressed="false"')).join('') +
     '</div></div>' +
     '<details class="setup-select color-select"><summary aria-label="Shirt color for ' + playerLabel(side) + '">' + colorSelection(color) + '</summary>' +
@@ -978,7 +970,7 @@ function openSetup(state, editing = false) {
     const player = state?.players[side];
     return '<fieldset class="player-field"><legend>' + playerLabel(side) + '</legend>' +
       '<label>Name<input type="text" name="name-' + side + '" aria-label="' + playerLabel(side) +
-      '" maxlength="80" autocomplete="off"' + (editing ? ' required' : ' placeholder="' + setupDefaults.names[side] + '"') +
+      '" maxlength="80" autocomplete="off"' + (editing ? ' required' : ' placeholder="' + html(setupDefaults.names[side]) + '"') +
       ' value="' + html(player?.name) + '"' + (side === 0 ? ' data-initial' : '') + '></label>' + colorFields(side, player?.color) +
       (editing ? '' : '<label class="toss-choice"><input type="checkbox" name="server" value="' + side +
         '" aria-label="Toss winner for ' + playerLabel(side) + '">Toss winner</label>') +
@@ -986,17 +978,17 @@ function openSetup(state, editing = false) {
   }).join('');
   const officials = editing ? '' : '<fieldset class="official-fields"><legend>Match officials</legend>' +
     '<div class="form-players">' + Object.entries(officialLabels).map(([key, title]) =>
-      '<label>' + title + '<input type="text" name="' + key + '" maxlength="80" autocomplete="off" placeholder="' +
-      setupDefaults[key] + '" value="' + html(state?.[key]) + '"></label>').join('') + '</div></fieldset>';
+      '<label>' + html(title) + '<input type="text" name="' + key + '" maxlength="80" autocomplete="off" placeholder="' +
+      html(setupDefaults[key]) + '" value="' + html(state?.[key]) + '"></label>').join('') + '</div></fieldset>';
   const breakSeconds = state?.breakSeconds ?? setupDefaults.breakSeconds;
   const options = editing ? '' : '<div class="setup-options"><div class="format-option">' +
     '<span id="match-format-label" class="shirt-label">Match format</span>' +
-    '<input type="hidden" name="best-of" value="5">' +
+    '<input type="hidden" name="best-of" value="' + setupDefaults.bestOf + '">' +
     '<details class="setup-select format-select"><summary aria-labelledby="match-format-label match-format-value">' +
-    '<span id="match-format-value">Best of 5</span></summary>' +
+    '<span id="match-format-value">Best of ' + setupDefaults.bestOf + '</span></summary>' +
     '<div class="setup-choice-list" role="group" aria-labelledby="match-format-label">' +
     [5, 3].map(bestOf => button('match-format', 'Best of ' + bestOf, 'setup-choice',
-      ' data-best-of="' + bestOf + '" aria-pressed="' + (bestOf === 5) + '"')).join('') + '</div></details></div>' +
+      ' data-best-of="' + bestOf + '" aria-pressed="' + (bestOf === setupDefaults.bestOf) + '"')).join('') + '</div></details></div>' +
     '<div class="break-option"><label for="break-interval">Break between games</label>' +
     '<div class="break-entry"><input id="break-interval" type="text" name="break-interval" role="spinbutton" ' +
     'aria-valuemin="0" aria-valuenow="' + breakSeconds + '" aria-valuetext="' + breakEntry(breakSeconds) +
@@ -1007,7 +999,7 @@ function openSetup(state, editing = false) {
     '</div></div></div></div>';
   const tossField = editing ? '' :
     '<p id="toss-error" class="form-error toss-error" role="alert" aria-hidden="true">Who won the toss?</p>';
-  openDialog(editing ? 'Player details' : 'New match',
+  openDialog(editing ? 'Player details' : homeCopy.newMatch,
     '<form id="match-form" data-form="' + (editing ? 'edit' : 'create') + '">' +
     '<div class="form-players">' + fields + '</div>' + tossField + officials + options +
     '<p class="form-error submission-error" role="alert" hidden></p><div class="form-actions"><button class="button primary" type="submit">' +
@@ -1081,8 +1073,7 @@ function plainTextHistory(record) {
 }
 
 function offlinePanel() {
-  const ios = /iP(hone|ad|od)/.test(navigator.userAgent)
-    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ios = isIOS();
   const instructions = ios ? 'In Safari, open Share, choose Add to Home Screen, then open the scorer once while online.'
     : 'Look for Install app or Add to Home Screen in your browser menu.';
   return '<p class="offline-state"><i></i>' + (ready ? 'Ready to use offline in this browser.' : 'Offline files are not ready yet. Open this page online to finish preparing them.') +
@@ -1093,13 +1084,13 @@ function offlinePanel() {
 }
 
 function openOffline() {
-  openDialog('Install for offline use', offlinePanel(), 'small-dialog');
+  openDialog(homeCopy.install, offlinePanel(), 'small-dialog');
   offlineOpen = true;
 }
 
 function conductChoices(state) {
   const options = Object.entries(penalties).map(([type, title]) =>
-    button('conduct-type', title, 'button choice', ' data-type="' + type + '" aria-pressed="false"' +
+    button('conduct-type', html(title), 'button choice', ' data-type="' + type + '" aria-pressed="false"' +
       (state.status !== 'active' && type === 'conduct_stroke' ? ' disabled' : ''))).join('');
   return '<div class="conduct-list"><fieldset class="conduct-who"><legend>Player</legend><div class="choices paired">' +
     state.players.map((player, index) => button('conduct-player', html(pickerLabel(player, index)), 'button choice',
@@ -1179,12 +1170,12 @@ document.addEventListener('click', async event => {
   if (!initialized || saving) return;
   const action = control?.dataset.action;
   if (rallyMenu && !event.target.closest('.rally-control')) closeRallyMenu();
-  if (action === 'match-menu') {
-    setMatchMenu(control.getAttribute('aria-expanded') !== 'true');
+  if (action === 'header-menu') {
+    setHeaderMenu(control.getAttribute('aria-expanded') !== 'true');
     return;
   }
-  const clickedMenuAction = !!control?.closest('#match-menu-panel');
-  if (clickedMenuAction || !event.target.closest('.nav-actions')) setMatchMenu(false, clickedMenuAction);
+  const clickedMenuAction = !!control?.closest('#header-menu-panel');
+  if (clickedMenuAction || !event.target.closest('.nav-actions')) setHeaderMenu(false, clickedMenuAction);
   const savedRow = event.target.closest('.saved-actions');
   if (savedActions && savedRow !== savedActions.row) closeSavedActions();
   if (!control || (savedRow && control === savedRow.closest('.saved-item'))) return;
@@ -1268,7 +1259,7 @@ document.addEventListener('click', async event => {
         const options = reasonGroups.map((group, index) => '<div class="reason-bin' +
           (index === 0 ? ' default-reason' : '') + '" role="group" aria-label="' +
           ['Normal conclusion', 'Winner or stroke', 'No let or unforced error'][index] + '">' +
-          group.map(value => button('point-reason', reasons[value], 'button choice',
+          group.map(value => button('point-reason', html(reasons[value]), 'button choice',
             ' data-side="' + side + '" data-reason="' + value + '"' + (index === 0 ? ' data-initial' : ''))).join('') + '</div>').join('');
         openDialog('Point to ' + label(state, player.id), '<div class="reason-bins">' + options + '</div>',
           'small-dialog reason-dialog');
@@ -1330,7 +1321,7 @@ document.addEventListener('click', async event => {
       field.querySelector('details').open = false;
       syncColorPicker(picker, field.querySelector('input[type="hidden"]').value || '#BDEDB4');
       picker.hidden = false;
-      picker.querySelector('.palette-swatch').focus({ preventScroll: true });
+      picker.querySelector('.palette-swatch')?.focus({ preventScroll: true });
       break;
     }
     case 'shirt-swatch':
@@ -1382,9 +1373,9 @@ document.addEventListener('keydown', event => {
     closeRallyMenu(true);
     return;
   }
-  if (event.key === 'Escape' && topbar.querySelector('#match-menu-panel:not([hidden])')) {
+  if (event.key === 'Escape' && topbar.querySelector('#header-menu-panel:not([hidden])')) {
     event.preventDefault();
-    setMatchMenu(false, true);
+    setHeaderMenu(false, true);
     return;
   }
   const selection = event.key === 'Escape' && event.target.closest('.setup-select[open]');
@@ -1543,7 +1534,7 @@ try {
 
   console.error(error);
 
-  document.querySelector("#app").textContent = "Could not start the scorer. Try opening it in a current browser.";
+  document.querySelector("#app").textContent = "Could not start the scorer. Check that config.js and the other website files are alongside index.html.";
 
 });
 

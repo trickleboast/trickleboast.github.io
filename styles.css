@@ -97,7 +97,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
   align-items: center;
 }
 
-.match-menu-panel {
+.header-menu-panel {
   position: absolute;
   z-index: 5;
   inset-inline-end: 0;
@@ -112,7 +112,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
   box-shadow: 0 .7rem 1.4rem #080e0c99;
 }
 
-.match-menu-panel .choice {
+.header-menu-panel .choice {
   background: transparent;
   border-color: transparent;
 }
@@ -188,7 +188,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
   font-size: 1.2rem;
 }
 
-.fullscreen-button,.match-menu-button,.install-button {
+.fullscreen-button,.header-menu-button {
   position: relative;
   width: 34px;
   min-width: 34px;
@@ -196,14 +196,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
   padding: 0;
 }
 
-.fullscreen-button::after,.match-menu-button::after,.install-button::after {
+.fullscreen-button::after,.header-menu-button::after {
   content: "";
   position: absolute;
   inset: -5px -4px;
-}
-
-.install-button {
-  color: var(--sage);
 }
 
 .menu-icon {
@@ -448,22 +444,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
 .home-footer {
   display: grid;
   justify-items: center;
-  gap: .28rem;
   margin: .65rem 0;
   color: var(--sage);
 }
 
-.offline-footer-status {
-  justify-self: start;
-  font-size: .8rem;
-}
-
-.device-label,.local-file,.license-note {
+.device-label,.home-status,.license-note {
   font-size: .72rem;
   color: #8da299;
 }
 
-.local-file {
+.home-status {
   text-align: right;
   white-space: nowrap;
 }

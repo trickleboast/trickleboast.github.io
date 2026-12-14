@@ -1,6 +1,6 @@
-const CACHE = 'squash-scorer-v27';
+const CACHE = 'squash-scorer-v29';
 const SHELL = [
-  './', './index.html', './scorer.js', './styles.css', './icon-192.png', './icon-512.png', './manifest.webmanifest', './court-art.png', './LICENSE.txt',
+  './', './index.html', './config.js', './scorer.js', './styles.css', './icon-192.png', './icon-512.png', './manifest.webmanifest', './court-art.png', './LICENSE.txt',
 ];
 const assetURLs = new Set(SHELL.map(path => new URL(path, self.registration.scope).href));
 
