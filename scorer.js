@@ -545,12 +545,26 @@ const swatch = value => checkColor(value) ? '<i class="swatch" style="--shirt:' 
 const attrs = (action, key) => ' data-action="' + action + '" data-key="' + (key ?? action) + '"';
 const button = (action, text, className = 'button', extra = '', key = action) => '<button type="button" class="' + className + '"' + attrs(action, key) + extra + '>' + text + '</button>';
 
+function fullscreenControl() {
+  const active = !!document.fullscreenElement;
+  const title = active ? 'Exit full screen' : 'Enter full screen';
+  const path = active
+    ? 'M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3'
+    : 'M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3';
+  const icon = '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+    path + '"/></svg>';
+  return { title, icon };
+}
+
 function matchMenu(state) {
   const toggle = button('match-menu',
     '<span class="menu-icon" aria-hidden="true">•••</span><span class="sr-only">Match menu</span>',
     'button icon-button match-menu-button', ' aria-expanded="false" aria-controls="match-menu-panel"');
   const newMatch = state.status === 'finished' ? '' : button('start-fresh-match', 'New match', 'button choice');
-  return '<div class="nav-actions">' + toggle +
+  const fullscreen = fullscreenControl();
+  return '<div class="nav-actions">' + button('fullscreen', fullscreen.icon, 'button icon-button fullscreen-button',
+    ' aria-label="' + fullscreen.title + '" title="' + fullscreen.title + '"') + toggle +
     '<div id="match-menu-panel" class="match-menu-panel" aria-label="Match menu options" role="group" hidden>' +
     newMatch + button('edit', 'Player details', 'button choice') +
     button('history', 'Match history and export', 'button choice') + '</div></div>';
@@ -565,17 +579,30 @@ function setMatchMenu(open, focusToggle = false) {
   if (focusToggle) toggle.focus({ preventScroll: true });
 }
 
-function supportsMatchFullscreen() {
-  return document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function' &&
-    matchMedia('(pointer: coarse) and (hover: none)').matches && !standalone();
+async function changeFullscreen({ automatic = false } = {}) {
+  const active = !!document.fullscreenElement;
+  if (automatic && (active || !matchMedia('(pointer: coarse) and (hover: none)').matches || standalone())) return;
+  try {
+    if (active) {
+      await document.exitFullscreen();
+    } else if (document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function') {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    } else if (!automatic) {
+      announce('Full screen is unavailable in this browser.');
+    }
+  } catch {
+    if (!automatic) announce('Could not change full-screen mode.');
+  }
 }
 
-function enterMatchFullscreen(reportFailure = false) {
-  if (document.fullscreenElement || !supportsMatchFullscreen()) return;
-  document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {
-    if (reportFailure) announce('This browser could not enter full screen.');
-  });
-}
+document.addEventListener('fullscreenchange', () => {
+  const control = topbar.querySelector('[data-action="fullscreen"]');
+  if (!control) return;
+  const { title, icon } = fullscreenControl();
+  control.innerHTML = icon;
+  control.setAttribute('aria-label', title);
+  control.setAttribute('title', title);
+});
 
 function render() {
   const focused = document.activeElement;
@@ -586,9 +613,6 @@ function render() {
   const inProgress = !!state && state.status !== 'finished';
   document.documentElement.classList.toggle('match-in-progress', inProgress);
   document.body.classList.toggle('match-open', !!current);
-  const fullscreen = state && supportsMatchFullscreen() ? button('enter-fullscreen',
-    '<span class="fullscreen-glyph" aria-hidden="true"></span>', 'button icon-button fullscreen-button',
-    ' aria-label="Full screen" title="Full screen"') : '';
   topbar.innerHTML = '<nav class="nav-shell" aria-label="Main">' +
     button('home', brandIcon + '<span>Squash (sport, not veggie) Scorer</span>', 'brand') +
     (state ? matchMenu(state) : localFile ? '<span class="local-file">Running locally</span>' : '') + '</nav>' +
@@ -1149,8 +1173,8 @@ document.addEventListener('click', async event => {
   const state = record && replay(record.events);
   const player = state?.players[Number(side)];
   switch (action) {
-    case 'enter-fullscreen':
-      enterMatchFullscreen(true);
+    case 'fullscreen':
+      await changeFullscreen();
       break;
     case 'home':
       selectedId = null;
@@ -1158,7 +1182,7 @@ document.addEventListener('click', async event => {
       break;
     case 'open-match':
       if (!savedMatch) break;
-      if (replay(savedMatch.events).status !== 'finished') enterMatchFullscreen();
+      if (replay(savedMatch.events).status !== 'finished') changeFullscreen({ automatic: true });
       selectedId = id;
       render();
       window.scrollTo(0, 0);
@@ -1441,7 +1465,7 @@ dialog.addEventListener('submit', async event => {
       bestOf: Number(data.get('best-of')), openingSide: toss === null ? null : Number(toss),
       breakSeconds,
     });
-    enterMatchFullscreen();
+    changeFullscreen({ automatic: true });
     if (await save(events, 0)) closeDialog();
   } catch (problem) {
     error.textContent = problem.message;

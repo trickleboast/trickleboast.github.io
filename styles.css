@@ -81,7 +81,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
 }
 
 .nav-shell {
-  position: relative;
   max-width: 76rem;
   margin: auto;
   display: flex;
@@ -189,42 +188,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
   font-size: 1.2rem;
 }
 
-.fullscreen-button {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 50%;
-  transform: translate(-50%, -50%);
-  width: 36px;
-  min-width: 36px;
-  min-height: 36px;
-}
-
-.fullscreen-button::before {
-  content: "";
-  position: absolute;
-  inset: -4px;
-}
-
-.fullscreen-glyph {
-  width: 18px;
-  height: 18px;
-  background:
-    linear-gradient(currentColor 0 0) left top / 6px 2px,
-    linear-gradient(currentColor 0 0) left top / 2px 6px,
-    linear-gradient(currentColor 0 0) right top / 6px 2px,
-    linear-gradient(currentColor 0 0) right top / 2px 6px,
-    linear-gradient(currentColor 0 0) left bottom / 6px 2px,
-    linear-gradient(currentColor 0 0) left bottom / 2px 6px,
-    linear-gradient(currentColor 0 0) right bottom / 6px 2px,
-    linear-gradient(currentColor 0 0) right bottom / 2px 6px;
-  background-repeat: no-repeat;
-}
-
-:fullscreen .fullscreen-button {
-  display: none;
-}
-
-.match-menu-button {
+.fullscreen-button,.match-menu-button {
   position: relative;
   width: 34px;
   min-width: 34px;
@@ -232,10 +196,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
   padding: 0;
 }
 
-.match-menu-button::after {
+.fullscreen-button::after,.match-menu-button::after {
   content: "";
   position: absolute;
-  inset: -5px;
+  inset: -5px -4px;
 }
 
 .menu-icon {
@@ -1676,10 +1640,6 @@ input[type="color"] {
   .brand {
     gap: .35rem;
     font-size: .88rem;
-  }
-
-  .nav-shell:has(.fullscreen-button) .brand {
-    font-size: clamp(.7rem,3.7vw,.88rem);
   }
 
   .setup-dialog .form-players {
