@@ -19,13 +19,6 @@ html.match-in-progress {
   overscroll-behavior-y: contain;
 }
 
-/* Give the browser toolbar room to collapse with a normal upward swipe. */
-@media (pointer:coarse) and (hover:none) and (display-mode:browser) {
-  html:not(:fullscreen) body.match-open {
-    min-height: calc(100lvh + clamp(4rem,20svh,7rem));
-  }
-}
-
 *,*::before,*::after {
   box-sizing: border-box;
 }
@@ -88,6 +81,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
 }
 
 .nav-shell {
+  position: relative;
   max-width: 76rem;
   margin: auto;
   display: flex;
@@ -102,17 +96,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
   display: flex;
   gap: .5rem;
   align-items: center;
-}
-
-.fullscreen-button {
-  min-height: 36px;
-  padding-inline: .65rem;
-  font-size: .82rem;
-  white-space: nowrap;
-}
-
-:fullscreen .fullscreen-button {
-  display: none;
 }
 
 .match-menu-panel {
@@ -204,6 +187,41 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
   width: 44px;
   min-width: 44px;
   font-size: 1.2rem;
+}
+
+.fullscreen-button {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  transform: translate(-50%, -50%);
+  width: 36px;
+  min-width: 36px;
+  min-height: 36px;
+}
+
+.fullscreen-button::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+.fullscreen-glyph {
+  width: 18px;
+  height: 18px;
+  background:
+    linear-gradient(currentColor 0 0) left top / 6px 2px,
+    linear-gradient(currentColor 0 0) left top / 2px 6px,
+    linear-gradient(currentColor 0 0) right top / 6px 2px,
+    linear-gradient(currentColor 0 0) right top / 2px 6px,
+    linear-gradient(currentColor 0 0) left bottom / 6px 2px,
+    linear-gradient(currentColor 0 0) left bottom / 2px 6px,
+    linear-gradient(currentColor 0 0) right bottom / 6px 2px,
+    linear-gradient(currentColor 0 0) right bottom / 2px 6px;
+  background-repeat: no-repeat;
+}
+
+:fullscreen .fullscreen-button {
+  display: none;
 }
 
 .match-menu-button {
@@ -1658,6 +1676,10 @@ input[type="color"] {
   .brand {
     gap: .35rem;
     font-size: .88rem;
+  }
+
+  .nav-shell:has(.fullscreen-button) .brand {
+    font-size: clamp(.7rem,3.7vw,.88rem);
   }
 
   .setup-dialog .form-players {

@@ -550,8 +550,7 @@ function matchMenu(state) {
     '<span class="menu-icon" aria-hidden="true">•••</span><span class="sr-only">Match menu</span>',
     'button icon-button match-menu-button', ' aria-expanded="false" aria-controls="match-menu-panel"');
   const newMatch = state.status === 'finished' ? '' : button('start-fresh-match', 'New match', 'button choice');
-  const fullscreen = supportsMatchFullscreen() ? button('enter-fullscreen', 'Full screen', 'button fullscreen-button') : '';
-  return '<div class="nav-actions">' + fullscreen + toggle +
+  return '<div class="nav-actions">' + toggle +
     '<div id="match-menu-panel" class="match-menu-panel" aria-label="Match menu options" role="group" hidden>' +
     newMatch + button('edit', 'Player details', 'button choice') +
     button('history', 'Match history and export', 'button choice') + '</div></div>';
@@ -587,6 +586,9 @@ function render() {
   const inProgress = !!state && state.status !== 'finished';
   document.documentElement.classList.toggle('match-in-progress', inProgress);
   document.body.classList.toggle('match-open', !!current);
+  const fullscreen = state && supportsMatchFullscreen() ? button('enter-fullscreen',
+    '<span class="fullscreen-glyph" aria-hidden="true"></span>', 'button icon-button fullscreen-button',
+    ' aria-label="Full screen" title="Full screen"') : '';
   topbar.innerHTML = '<nav class="nav-shell" aria-label="Main">' +
     button('home', brandIcon + '<span>Squash (sport, not veggie) Scorer</span>', 'brand') +
     (state ? matchMenu(state) : localFile ? '<span class="local-file">Running locally</span>' : '') + '</nav>' +
