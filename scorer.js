@@ -611,10 +611,7 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 function homeHeaderAction() {
-  if (localFile || standalone()) {
-    const status = localFile ? homeCopy.localStatus : ready ? homeCopy.offlineReady : homeCopy.offlinePreparing;
-    return '<span class="home-status">' + html(status) + '</span>';
-  }
+  if (localFile || standalone()) return '';
   return headerMenu('Site menu', button('offline', html(homeCopy.install), 'button choice'));
 }
 
@@ -648,10 +645,13 @@ function homeScreen() {
   const titleWords = appInfo.shortName.trim().split(/\s+/);
   const lastWord = titleWords.pop();
   const title = (titleWords.length ? html(titleWords.join(' ')) + '<br>' : '') + '<em>' + html(lastWord) + '</em>';
-  return '<section class="hero" aria-labelledby="home-title"><div class="hero-copy">' +
+  const status = localFile ? homeCopy.localStatus : standalone()
+    ? (ready ? homeCopy.offlineReady : homeCopy.offlinePreparing) : '';
+  return '<div class="home-intro">' + (status ? '<span class="home-status">' + html(status) + '</span>' : '') +
+    '<section class="hero" aria-labelledby="home-title"><div class="hero-copy">' +
     '<h1 id="home-title">' + title + '</h1><p>' + appInfo.tagline + '</p>' +
     '<div class="hero-actions">' + button('setup', html(homeCopy.newMatch), 'button primary hero-button') +
-    '</div></div><div class="hero-art" aria-hidden="true"><img src="./court-art.png" alt="" width="1254" height="1254"></div></section>' +
+    '</div></div><div class="hero-art" aria-hidden="true"><img src="./court-art.png" alt="" width="1254" height="1254"></div></section></div>' +
     '<section id="saved-matches" class="saved saved-card" tabindex="-1" aria-labelledby="saved-title"><div class="section-head"><h2 id="saved-title">' + html(homeCopy.savedMatches) + '</h2>' +
     '<span class="device-label"><i aria-hidden="true"></i>' + html(homeCopy.storageLabel) + '</span></div>' +
     (saved.length ? '<div class="saved-list' + (saved.length > 2 ? ' scroll-matches' : '') + '">' + saved.map(({ record, state }) => {

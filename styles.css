@@ -227,7 +227,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
 }
 
 /* Landing page */
+#app:has(.home-intro) {
+  --home-gap: clamp(1.5rem,5vw,3.1rem);
+  padding-top: 0;
+}
+
+.home-intro {
+  display: grid;
+  grid-template-rows: var(--home-gap) auto;
+}
+
 .hero {
+  grid-row: 2;
   display: grid;
   grid-template-columns: minmax(0,.91fr) minmax(0,1.09fr);
   border: 1px solid #365149;
@@ -292,7 +303,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
 }
 
 .saved {
-  margin-top: clamp(1.5rem,5vw,3.1rem);
+  margin-top: var(--home-gap);
 }
 
 .section-head {
@@ -454,7 +465,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
 }
 
 .home-status {
+  grid-row: 1;
+  align-self: start;
+  min-width: 0;
+  margin-top: .15rem;
+  overflow: hidden;
   text-align: right;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

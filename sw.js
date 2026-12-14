@@ -1,4 +1,4 @@
-const CACHE = 'squash-scorer-v29';
+const CACHE = 'squash-scorer-v30';
 const SHELL = [
   './', './index.html', './config.js', './scorer.js', './styles.css', './icon-192.png', './icon-512.png', './manifest.webmanifest', './court-art.png', './LICENSE.txt',
 ];
